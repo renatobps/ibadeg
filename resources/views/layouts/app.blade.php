@@ -15,7 +15,8 @@
         <a @class(['nav-link','active'=>request()->routeIs('admin.attempt*')]) href="{{ route('admin.attempts') }}"><x-icon name="clipboard" /> Provas e correções</a>
         <a @class(['nav-link','active'=>request()->routeIs('admin.settings*')]) href="{{ route('admin.settings') }}"><x-icon name="settings" /> Configurações</a>
     @else
-        <a @class(['nav-link','active'=>request()->routeIs('dashboard','subject.*','attempt.*')]) href="{{ route('dashboard') }}"><x-icon name="book" /> Meu curso</a>
+        <a @class(['nav-link','active'=>request()->routeIs('dashboard')]) href="{{ route('dashboard') }}"><x-icon name="book" /> Meu curso</a>
+        <a @class(['nav-link','active'=>request()->routeIs('subject.*','attempt.*')]) href="{{ route('subject.index') }}"><x-icon name="book" /> Disciplinas</a>
         <a @class(['nav-link','active'=>request()->routeIs('history')]) href="{{ route('history') }}"><x-icon name="chart" /> Histórico e notas</a>
         <a class="nav-link" href="{{ route('history') }}#certificado"><x-icon name="award" /> Meu certificado</a>
     @endif

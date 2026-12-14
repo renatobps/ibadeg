@@ -9,6 +9,8 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\AcademicService;
 use App\Services\ExamService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -25,12 +27,39 @@ class StudentController extends Controller
         return view('student.dashboard', compact('course', 'rows'));
     }
 
+    public function subjects(Request $request): View
+    {
+        $subjects = Course::firstOrFail()->subjects()->get();
+        $completed = DB::table('subject_completions')->where('user_id', $request->user()->id)
+            ->whereIn('subject_id', $subjects->modelKeys())->pluck('subject_id');
+
+        return view('student.subjects', compact('subjects', 'completed'));
+    }
+
+    public function complete(Request $request, Subject $subject): RedirectResponse
+    {
+        abort_unless($subject->active, 404);
+        DB::table('subject_completions')->insertOrIgnore([
+            'user_id' => $request->user()->id,
+            'subject_id' => $subject->id,
+        ]);
+
+        return redirect()->route('subject.index')->with('success', $subject->title.' — estudos concluídos.');
+    }
+
     public function subject(Request $r, Subject $subject)
     {
         abort_unless($subject->active || $r->user()->isAdmin(), 404);
         $attempts = $r->user()->attempts()->where('subject_id', $subject->id)->latest()->get();
 
-        return view('student.subject', compact('subject', 'attempts'));
+        $completed = DB::table('subject_completions')->where('user_id', $r->user()->id)
+            ->where('subject_id', $subject->id)->exists();
+        $videos = $r->user()->canStudy()
+            ? (json_decode(file_get_contents(resource_path('course/videos.json')), true, flags: JSON_THROW_ON_ERROR)[$subject->number] ?? [])
+            : [];
+        $lesson = max(1, min(count($videos), $r->integer('aula', 1)));
+
+        return view('student.subject', compact('subject', 'attempts', 'completed', 'videos', 'lesson'));
     }
 
     public function material(Request $r, Subject $subject, string $kind)
@@ -65,7 +94,7 @@ class StudentController extends Controller
                 return redirect()->route('admin.attempt', $attempt);
             }
 
-return view('student.exam', compact('attempt'));
+            return view('student.exam', compact('attempt'));
         }
 
         return view('student.result', compact('attempt'));
@@ -106,8 +135,8 @@ return view('student.exam', compact('attempt'));
 
     public function certificate(Request $r, Certificate $certificate)
     {
-        abort_unless($certificate->user_id === $r->user()->id || $r->user()->isAdmin(),403);
+        abort_unless($certificate->user_id === $r->user()->id || $r->user()->isAdmin(), 403);
 
-        return view('certificate.document',compact('certificate'));
+        return view('certificate.document', compact('certificate'));
     }
 }

@@ -44,6 +44,35 @@ class AcademicPlatformTest extends TestCase
         return $s;
     }
 
+    public function test_students_can_watch_lessons_and_complete_studies_independently(): void
+    {
+        $student = $this->student();
+        $subject = $this->subject();
+        $this->actingAs($student)->get('/disciplinas')->assertOk()->assertSee($subject->title);
+        $this->get(route('subject.show', [$subject, 'aula' => 2]))->assertOk()
+            ->assertSee('16l9-PAqNJgiJ7jDIQTim1E5Y1TO167ep/preview')
+            ->assertSee(route('subject.material', [$subject, 'livro']))
+            ->assertSee(route('subject.material', [$subject, 'prova']));
+
+        $this->post(route('subject.complete', $subject))->assertRedirect(route('subject.index'));
+        $this->post(route('subject.complete', $subject))->assertRedirect(route('subject.index'));
+        $this->assertDatabaseCount('subject_completions', 1);
+        $this->assertDatabaseHas('subject_completions', ['user_id' => $student->id, 'subject_id' => $subject->id]);
+        $this->assertDatabaseCount('attempts', 0);
+        $this->get('/disciplinas')->assertSee('1 de 1 concluídas');
+        $this->actingAs($this->student())->get('/disciplinas')->assertSee('0 de 1 concluídas');
+    }
+
+    public function test_restricted_studies_cannot_be_watched_or_completed(): void
+    {
+        $subject = $this->subject();
+        $this->actingAs($this->student('pending'))->get(route('subject.show', $subject))->assertOk()->assertDontSee('drive.google.com');
+        $this->post(route('subject.complete', $subject))->assertForbidden();
+        $subject->update(['active' => false]);
+        $this->actingAs($this->student())->post(route('subject.complete', $subject))->assertNotFound();
+        $this->assertDatabaseCount('subject_completions', 0);
+    }
+
     public function test_home_login_and_registration_are_available(): void
     {
         $this->get('/')->assertOk()->assertSee('Prepare-se para servir');

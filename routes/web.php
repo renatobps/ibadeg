@@ -22,12 +22,14 @@ Route::middleware('auth')->group(function () {
     Route::put('/minha-conta/senha', [AuthController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
     Route::get('/historico/pdf', [AcademicPdfController::class, 'history'])->name('history.pdf');
     Route::get('/historico', [StudentController::class, 'history'])->name('history');
+    Route::get('/disciplinas', [StudentController::class, 'subjects'])->name('subject.index');
     Route::get('/disciplinas/{subject}', [StudentController::class, 'subject'])->name('subject.show');
     Route::get('/tentativas/{attempt}', [StudentController::class, 'attempt'])->name('attempt.show');
     Route::get('/certificados/{certificate:uuid}/pdf', [AcademicPdfController::class, 'certificate'])->name('certificate.pdf');
     Route::get('/certificados/{certificate:uuid}', [StudentController::class, 'certificate'])->name('certificate.show');
     Route::middleware('approved')->group(function () {
         Route::get('/disciplinas/{subject}/material/{kind}', [StudentController::class, 'material'])->name('subject.material');
+        Route::post('/disciplinas/{subject}/concluir', [StudentController::class, 'complete'])->name('subject.complete');
         Route::post('/disciplinas/{subject}/iniciar', [StudentController::class, 'start'])->middleware('throttle:20,1')->name('subject.start');
         Route::put('/tentativas/{attempt}/rascunho', [StudentController::class, 'draft'])->middleware('throttle:120,1')->name('attempt.draft');
         Route::post('/tentativas/{attempt}/enviar', [StudentController::class, 'submit'])->middleware('throttle:10,1')->name('attempt.submit');
