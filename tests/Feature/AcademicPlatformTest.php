@@ -73,6 +73,37 @@ class AcademicPlatformTest extends TestCase
         $this->assertDatabaseCount('subject_completions', 0);
     }
 
+    public function test_admin_can_replace_and_append_drive_lessons_for_students(): void
+    {
+        $subject = $this->subject();
+        $settings = route('admin.lessons', $subject);
+        $this->actingAs($this->admin())->get(route('admin.dashboard'))->assertSee(route('subject.index'));
+        $this->get(route('subject.index'))->assertOk()->assertSee($settings);
+        $this->get($settings)->assertOk()->assertSee('Adicionar aula 5');
+        $this->get(route('subject.show', $subject))->assertSee('Configurar aulas')->assertDontSee('Iniciar prova');
+
+        $this->post(route('admin.lessons.save', [$subject, 2]), ['link' => 'https://drive.google.com/file/d/newVideoId123/view?usp=sharing'])->assertRedirect($settings);
+        $this->post($settings, ['link' => 'https://drive.google.com/open?id=extraVideoId456'])->assertRedirect($settings);
+
+        $this->actingAs($this->student())->get(route('subject.show', [$subject, 'aula' => 2]))
+            ->assertSee('newVideoId123/preview')->assertSee('Aula 2 de 5')->assertDontSee('Configurar aulas');
+        $this->get(route('subject.show', [$subject, 'aula' => 5]))->assertSee('extraVideoId456/preview');
+    }
+
+    public function test_only_admins_can_save_valid_unique_lesson_links(): void
+    {
+        $subject = $this->subject();
+        $settings = route('admin.lessons', $subject);
+        $this->actingAs($this->student())->get($settings)->assertForbidden();
+        $this->post($settings, ['link' => 'https://drive.google.com/file/d/newVideoId123/view'])->assertForbidden();
+        $this->actingAs($this->admin());
+        foreach (['https://drive.google.com/drive/folders/example1234', 'https://example.org/file/d/example1234/view', 'https://drive.google.com/file/d/16l9-PAqNJgiJ7jDIQTim1E5Y1TO167ep/view'] as $link) {
+            $this->post($settings, ['link' => $link])->assertSessionHasErrors('link');
+        }
+        $this->post($settings.'/99', ['link' => 'https://drive.google.com/file/d/newVideoId123/view'])->assertNotFound();
+        $this->assertNull($subject->refresh()->lesson_videos);
+    }
+
     public function test_home_login_and_registration_are_available(): void
     {
         $this->get('/')->assertOk()->assertSee('Prepare-se para servir');

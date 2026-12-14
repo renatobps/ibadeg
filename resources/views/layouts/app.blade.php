@@ -11,6 +11,7 @@
     <nav aria-label="Principal">
     @if(auth()->user()->isAdmin())
         <a @class(['nav-link','active'=>request()->routeIs('admin.dashboard')]) href="{{ route('admin.dashboard') }}"><x-icon name="home" /> Visão geral</a>
+        <a @class(['nav-link','active'=>request()->routeIs('subject.*','admin.lessons*')]) href="{{ route('subject.index') }}"><x-icon name="book" /> Disciplinas</a>
         <a @class(['nav-link','active'=>request()->routeIs('admin.student*')]) href="{{ route('admin.students') }}"><x-icon name="users" /> Alunos e matrículas</a>
         <a @class(['nav-link','active'=>request()->routeIs('admin.attempt*')]) href="{{ route('admin.attempts') }}"><x-icon name="clipboard" /> Provas e correções</a>
         <a @class(['nav-link','active'=>request()->routeIs('admin.settings*')]) href="{{ route('admin.settings') }}"><x-icon name="settings" /> Configurações</a>

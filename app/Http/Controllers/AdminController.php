@@ -10,12 +10,54 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\AcademicService;
 use App\Services\ExamService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
+    public function lessons(Subject $subject): View
+    {
+        return view('admin.lessons', ['subject' => $subject, 'videos' => $subject->videoIds()]);
+    }
+
+    public function saveLesson(Request $request, Subject $subject, ?int $lesson = null): RedirectResponse
+    {
+        $data = $request->validate(['link' => ['required', 'string', 'max:2048', 'url:https']]);
+        $url = parse_url($data['link']);
+        $path = $url['path'] ?? '';
+        $videoId = null;
+        if (strtolower($url['host'] ?? '') === 'drive.google.com') {
+            if (preg_match('~^/file/(?:u/\d+/)?d/([\w-]{10,150})(?:/view|/preview)?/?$~D', $path, $matches)) {
+                $videoId = $matches[1];
+            } elseif (in_array($path, ['/open', '/uc'], true)) {
+                parse_str($url['query'] ?? '', $query);
+                $videoId = $query['id'] ?? null;
+            }
+        }
+        if (! is_string($videoId) || ! preg_match('/^[\w-]{10,150}$/D', $videoId)) {
+            throw ValidationException::withMessages(['link' => 'Cole o link de um arquivo de vídeo do Google Drive, não de uma pasta.']);
+        }
+
+        DB::transaction(function () use ($subject, $lesson, $videoId): void {
+            $subject = Subject::whereKey($subject->id)->lockForUpdate()->firstOrFail();
+            $videos = $subject->videoIds();
+            $index = $lesson === null ? count($videos) : $lesson - 1;
+            abort_if($lesson !== null && ! isset($videos[$index]), 404);
+            if (in_array($videoId, $videos, true) && ($videos[$index] ?? null) !== $videoId) {
+                throw ValidationException::withMessages(['link' => 'Este vídeo já está cadastrado nesta disciplina.']);
+            }
+            $videos[$index] = $videoId;
+            $subject->update(['lesson_videos' => $videos]);
+            AuditEvent::record('subject.lesson.saved', 'subject:'.$subject->id, ['lesson' => $index + 1]);
+        });
+
+        return redirect()->route('admin.lessons', $subject)->with('success', $lesson === null ? 'Aula adicionada.' : 'Link atualizado.');
+    }
+
     public function dashboard()
     {
         $stats = ['students' => User::where('role', 'student')->count(), 'pending' => User::where('role', 'student')->where('status', 'pending')->count(), 'attempts' => Attempt::whereNotNull('submitted_at')->count(), 'review' => Attempt::where('status', 'pending_review')->count()];
@@ -135,7 +177,7 @@ class AdminController extends Controller
             foreach (Attempt::with('student', 'subject', 'grades')->whereNotNull('submitted_at')->orderBy('id')->lazy(100) as $a) {
                 foreach ($a->grades as $g) {
                     $row = [$a->student->name, $a->student->email, $a->subject->title, $a->number, $g->revision, $g->kind === 'final' ? 'Final' : 'Provisória', $g->grade, $g->created_at->format('d/m/Y H:i'), $g->reason];
-                    fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/',(string) $v) ? "'".$v : $v,$row), ';', escape: '');
+                    fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : $v, $row), ';', escape: '');
                 }
             }fclose($out);
         }, 'ibadeg-historico-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

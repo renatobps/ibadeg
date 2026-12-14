@@ -55,7 +55,7 @@ class StudentController extends Controller
         $completed = DB::table('subject_completions')->where('user_id', $r->user()->id)
             ->where('subject_id', $subject->id)->exists();
         $videos = $r->user()->canStudy()
-            ? (json_decode(file_get_contents(resource_path('course/videos.json')), true, flags: JSON_THROW_ON_ERROR)[$subject->number] ?? [])
+            ? $subject->videoIds()
             : [];
         $lesson = max(1, min(count($videos), $r->integer('aula', 1)));
 

@@ -36,6 +36,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/disciplinas/{subject}/aulas', [AdminController::class, 'lessons'])->name('lessons');
+        Route::post('/disciplinas/{subject}/aulas/{lesson?}', [AdminController::class, 'saveLesson'])->whereNumber('lesson')->name('lessons.save');
         Route::get('/alunos', [AdminController::class, 'students'])->name('students');
         Route::get('/alunos/{student}/historico/pdf', [AcademicPdfController::class, 'studentHistory'])->name('student.history.pdf');
         Route::get('/alunos/{student}', [AdminController::class, 'student'])->name('student');

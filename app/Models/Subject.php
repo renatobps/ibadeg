@@ -10,7 +10,13 @@ class Subject extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return ['active' => 'boolean', 'lesson_videos' => 'array'];
+    }
+
+    /** @return list<string> */
+    public function videoIds(): array
+    {
+        return $this->lesson_videos ?? json_decode(file_get_contents(resource_path('course/videos.json')), true, flags: JSON_THROW_ON_ERROR)[$this->number] ?? [];
     }
 
     public function course()
