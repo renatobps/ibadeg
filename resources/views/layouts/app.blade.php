@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#841d26"><title>@yield('title', 'Portal do aluno') · IBADEG</title><link rel="icon" href="{{ asset('assets/logo-ibadeg.png') }}"><link rel="stylesheet" href="{{ asset('assets/app.css') }}"><script src="{{ asset('assets/app.js') }}" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#841d26"><title>@yield('title', 'Portal do aluno') · IBADEG</title><link rel="icon" href="{{ asset('assets/logo-ibadeg.png') }}"><link rel="stylesheet" href="{{ asset('assets/app.css') }}?v={{ filemtime(public_path('assets/app.css')) }}"><script src="{{ asset('assets/app.js') }}?v={{ filemtime(public_path('assets/app.js')) }}" defer></script></head>
 <body class="{{ auth()->check() ? 'app-body' : 'public-body' }}">
 <a class="skip-link" href="#main">Ir para o conteúdo</a>
 @auth
