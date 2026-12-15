@@ -14,3 +14,31 @@ if(exam){
   exam.addEventListener('submit',e=>{if(!window.confirm('Enviar a prova? As respostas desta tentativa não poderão ser alteradas.')){e.preventDefault();return;}submitting=true;clearTimeout(timer);const button=document.getElementById('submit-exam');button.disabled=true;button.textContent='Enviando prova…';});
   window.addEventListener('beforeunload',e=>{if(dirty&&!submitting){e.preventDefault();e.returnValue='';}});
 }
+
+const lessonPlayer = document.querySelector('#lesson-player');
+if (lessonPlayer && typeof lessonPlayer.showModal === 'function') {
+  const play = document.querySelector('.lesson-play');
+  const frame = lessonPlayer.querySelector('iframe');
+  const preview = frame.src;
+  const mobile = matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 600px)');
+  function updateLessonLayout() {
+    if (lessonPlayer.matches(':modal')) return;
+    play.hidden = !mobile.matches;
+    lessonPlayer.open = !mobile.matches;
+    if (mobile.matches) {
+      frame.removeAttribute('src');
+    } else if (!frame.hasAttribute('src')) {
+      frame.src = preview;
+    }
+  }
+  play.addEventListener('click', () => {
+    lessonPlayer.showModal();
+    frame.src = preview;
+  });
+  lessonPlayer.addEventListener('close', () => {
+    frame.removeAttribute('src');
+    updateLessonLayout();
+  });
+  mobile.addEventListener('change', updateLessonLayout);
+  updateLessonLayout();
+}

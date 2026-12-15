@@ -7,7 +7,16 @@
 @if($videos)
 <section class="card lesson-room" id="aulas">
     <div>
-        <iframe title="{{ $subject->title }} — Aula {{ $lesson }}" src="https://drive.google.com/file/d/{{ $videos[$lesson-1] }}/preview" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <button class="lesson-play" type="button" aria-haspopup="dialog" aria-controls="lesson-player" hidden>
+            <span aria-hidden="true">▶</span> Assistir à aula {{ $lesson }}
+        </button>
+        <dialog id="lesson-player" aria-label="{{ $subject->title }} — Aula {{ $lesson }}" open>
+            <form method="dialog">
+                <strong>Aula {{ $lesson }} de {{ count($videos) }}</strong>
+                <button class="btn secondary">Voltar às aulas ×</button>
+            </form>
+            <iframe title="{{ $subject->title }} — Aula {{ $lesson }}" src="https://drive.google.com/file/d/{{ $videos[$lesson-1] }}/preview" loading="lazy" allow="fullscreen; picture-in-picture; autoplay; encrypted-media" allowfullscreen></iframe>
+        </dialog>
         <div class="section-heading">
             <strong>Aula {{ $lesson }} de {{ count($videos) }}</strong>
             <a class="text-link" href="https://drive.google.com/file/d/{{ $videos[$lesson-1] }}/view" target="_blank" rel="noopener">Abrir no Drive ↗</a>

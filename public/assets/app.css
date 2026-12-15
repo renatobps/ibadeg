@@ -8,3 +8,11 @@
 .lesson-room nav a{display:flex;align-items:center;justify-content:space-between;background:#f7f5f3;border-radius:9px;padding:12px 14px;font-weight:600}
 .lesson-room nav a:hover,.lesson-room nav a[aria-current]{background:#841d26;color:white}
 @media(max-width:960px){.lesson-room{grid-template-columns:minmax(0,1fr);gap:18px}}
+#lesson-player{position:static;width:100%;max-width:none;padding:0;margin:0;border:0;background:transparent}
+#lesson-player form{display:none}
+.lesson-play:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:linear-gradient(135deg,#45141c,#851e28);color:white;font:inherit;font-weight:600;cursor:pointer}
+.lesson-play span{display:grid;place-items:center;width:54px;height:54px;padding-left:3px;border-radius:50%;background:white;color:#841d26;font-size:22px}
+#lesson-player:modal{position:fixed;inset:0;display:flex;flex-direction:column;height:100%;height:100dvh;max-height:none;background:#111;color:white;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#lesson-player:modal form{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px}
+#lesson-player:modal iframe{flex:none;margin:auto;width:100%;max-width:calc((100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9);height:auto;aspect-ratio:16/9;border-radius:0}
+body:has(#lesson-player:modal){overflow:hidden}
