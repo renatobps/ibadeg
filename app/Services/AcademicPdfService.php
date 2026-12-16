@@ -42,7 +42,7 @@ class AcademicPdfService
         File::ensureDirectoryExists(storage_path('framework/cache/pdf'));
 
         $pdf = Pdf::loadView($view, $data + [
-            'logo' => 'data:image/png;base64,'.base64_encode(File::get(public_path('assets/logo-ibadeg.png'))),
+            'logo' => 'data:image/jpeg;base64,'.base64_encode(File::get(public_path('assets/logo-ibadeg.jpeg'))),
             'generatedAt' => now(),
         ])->setPaper('a4', $orientation)->setOptions([
             'defaultFont' => 'DejaVu Sans',

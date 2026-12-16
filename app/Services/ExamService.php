@@ -81,8 +81,9 @@ class ExamService
                 if (! $q['scorable']) {
                     continue;
                 }
-                $manual = $q['kind'] === 'fill' || $q['review_required'];
-                $attempt->answers()->create(['question_code' => $q['code'], 'answer' => $answers[$q['code']], 'points' => $manual ? null : (int) ($answers[$q['code']] === $q['correct_answer']), 'needs_review' => $manual]);
+                $answer = $answers[$q['code']];
+                $points = $this->automaticPoints($q, $answer);
+                $attempt->answers()->create(['question_code' => $q['code'], 'answer' => $answer, 'points' => $points, 'needs_review' => $points === null]);
             }
             $pending = $attempt->answers()->whereNull('points')->exists();
             $attempt->update(['status' => $pending ? 'pending_review' : 'graded', 'submitted_at' => now(), 'draft_answers' => null]);
@@ -90,6 +91,48 @@ class ExamService
             AuditEvent::record('exam.submitted', 'attempt:'.$attempt->id, ['number' => $attempt->number]);
 
             return $attempt->fresh();
+        });
+    }
+
+    /** @param array{kind: string, correct_answer?: ?string, options?: ?list<array{key: string}>} $question */
+    private function automaticPoints(array $question, string $answer): ?int
+    {
+        $key = $question['correct_answer'] ?? null;
+        if (! in_array($question['kind'], ['ce', 'single', 'match'], true)
+            || blank($key) || ! in_array($key, array_column($question['options'] ?? [], 'key'), true)) {
+            return null;
+        }
+
+        return (int) ($answer === $key);
+    }
+
+    public function gradePendingObjectiveAnswers(Attempt $attempt): bool
+    {
+        return DB::transaction(function () use ($attempt): bool {
+            $attempt = Attempt::whereKey($attempt->id)->where('status', 'pending_review')->lockForUpdate()->first();
+            if (! $attempt) {
+                return false;
+            }
+            $questions = collect($attempt->question_snapshot)->where('scorable', true)->keyBy('code');
+            $changed = 0;
+            foreach ($attempt->answers()->whereNull('points')->get() as $answer) {
+                $question = $questions->get($answer->question_code);
+                $points = $question ? $this->automaticPoints($question, $answer->answer) : null;
+                if ($points !== null) {
+                    $answer->update(['points' => $points, 'needs_review' => false]);
+                    $changed++;
+                }
+            }
+            if (! $changed) {
+                return false;
+            }
+
+            $pending = $attempt->answers()->whereNotNull('points')->count() !== (int) $attempt->max_points;
+            $attempt->update(['status' => $pending ? 'pending_review' : 'graded']);
+            $this->recordGrade($attempt, null, 'Correção automática de questões objetivas pendentes.', $pending);
+            AuditEvent::record('exam.autograded', 'attempt:'.$attempt->id, ['answers' => $changed]);
+
+            return true;
         });
     }
 
@@ -108,7 +151,7 @@ class ExamService
                 if (! is_numeric($score) || $score < 0 || $score > 1) {
                     throw ValidationException::withMessages(['scores.'.$answer->id => 'A pontuação deve ficar entre 0 e 1.']);
                 }
-                $answer->update(['points' => $score, 'feedback' => $feedback[$answer->id] ?? null, 'reviewer_id' => $reviewer->id, 'reviewed_at' => now()]);
+                $answer->update(['points' => $score, 'needs_review' => false, 'feedback' => $feedback[$answer->id] ?? null, 'reviewer_id' => $reviewer->id, 'reviewed_at' => now()]);
             }
             $attempt->update(['status' => 'graded']);
             $this->recordGrade($attempt, $reviewer, $reason, false);

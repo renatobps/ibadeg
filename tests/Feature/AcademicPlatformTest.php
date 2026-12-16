@@ -206,6 +206,56 @@ class AcademicPlatformTest extends TestCase
         $this->assertDatabaseCount('grade_records', 1);
     }
 
+    public function test_course_objective_answers_are_scored_even_when_flagged_for_review(): void
+    {
+        $this->seed();
+        $student = $this->student();
+        $service = app(ExamService::class);
+        foreach ([1, 15, 16] as $number) {
+            $attempt = $service->start($student, Subject::where('number', $number)->firstOrFail());
+            $answers = collect($attempt->question_snapshot)->pluck('correct_answer', 'code')->all();
+            if ($number === 1) {
+                $answers['2_b'] = 'E';
+            }
+            $submitted = $service->submit($student, $attempt, $answers);
+            $this->assertSame($number === 15 ? 'pending_review' : 'graded', $submitted->status);
+            if ($number === 1) {
+                $this->assertSame('9.75', $submitted->score);
+            }
+            $items = $submitted->answers()->get()->keyBy('question_code');
+            foreach ($attempt->question_snapshot as $question) {
+                $item = $items[$question['code']];
+                $this->assertSame($question['kind'] === 'fill', $item->needs_review);
+                if ($question['kind'] !== 'fill') {
+                    $this->assertSame($number === 1 && $question['code'] === '2_b' ? '0.00' : '1.00', $item->points);
+                }
+            }
+        }
+    }
+
+    public function test_invalid_key_requires_review_and_pending_recovery_preserves_existing_scores(): void
+    {
+        $student = $this->student();
+        $service = app(ExamService::class);
+        $subject = $this->subject();
+        $subject->questions()->update(['correct_answer' => 'X']);
+        $invalid = $service->submit($student, $service->start($student, $subject), ['1_a' => 'C']);
+        $this->assertSame('pending_review', $invalid->status);
+
+        $attempt = $service->start($student, $this->subject());
+        $attempt->update(['status' => 'pending_review', 'submitted_at' => now()]);
+        $attempt->answers()->create(['question_code' => '1_a', 'answer' => 'E', 'points' => null, 'needs_review' => true]);
+
+        $this->artisan('ibadeg:grade-pending')->assertSuccessful();
+        $this->assertSame('graded', $attempt->refresh()->status);
+        $this->assertSame('0.00', $attempt->score);
+        $this->assertNull($invalid->answers()->first()->points);
+        $service->review($attempt, $this->admin(), [$attempt->answers()->first()->id => 0.5], [], 'Revisão do professor.');
+        $this->artisan('ibadeg:grade-pending')->assertSuccessful();
+        $this->assertSame('5.00', $attempt->refresh()->score);
+        $this->assertCount(2, $attempt->grades);
+    }
+
     public function test_open_questions_wait_for_review_and_all_revisions_are_preserved(): void
     {
         $s = $this->subject(true);

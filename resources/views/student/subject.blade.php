@@ -6,10 +6,16 @@
 <a class="back-link" href="{{ route('subject.index') }}">← Voltar às disciplinas</a><div class="page-heading"><span class="eyebrow">DISCIPLINA {{ sprintf('%02d',$subject->number) }} / 21</span><h1>{{ $subject->title }}</h1><p>Dedique um tempo à leitura da apostila antes de iniciar sua avaliação.</p></div>
 @if($videos)
 <section class="card lesson-room" id="aulas">
-    <div>
+    <div class="lesson-player">
         <iframe title="{{ $subject->title }} — Aula {{ $lesson }}" src="https://drive.google.com/file/d/{{ $videos[$lesson-1] }}/preview" allow="fullscreen; picture-in-picture; autoplay; encrypted-media" allowfullscreen></iframe>
         <div class="section-heading">
             <strong>Aula {{ $lesson }} de {{ count($videos) }}</strong>
+            <button type="button" class="btn small" data-lesson-fullscreen hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M9 3H3v6 M15 3h6v6 M3 15v6h6 M21 15v6h-6"/>
+                </svg>
+                <span>Tela cheia</span>
+            </button>
             <a class="text-link" href="https://drive.google.com/file/d/{{ $videos[$lesson-1] }}/view" target="_blank" rel="noopener">Abrir no Drive ↗</a>
         </div>
     </div>

@@ -1,11 +1,23 @@
 <?php
 
+use App\Models\Attempt;
 use App\Models\User;
+use App\Services\ExamService;
 use Database\Seeders\DemoStudentsSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
+
+Artisan::command('ibadeg:grade-pending', function (ExamService $service): void {
+    $updated = 0;
+    foreach (Attempt::where('status', 'pending_review')->lazyById() as $attempt) {
+        if ($service->gradePendingObjectiveAnswers($attempt)) {
+            $updated++;
+        }
+    }
+    $this->info("Provas atualizadas: {$updated}");
+})->purpose('Corrigir questões objetivas sem pontuação em provas pendentes');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

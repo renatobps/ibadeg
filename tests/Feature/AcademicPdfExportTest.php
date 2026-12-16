@@ -66,7 +66,7 @@ class AcademicPdfExportTest extends TestCase
     /** @return array{logo: string, generatedAt: Carbon} */
     private function viewData(): array
     {
-        return ['logo' => 'data:image/png;base64,'.base64_encode(File::get(public_path('assets/logo-ibadeg.png'))), 'generatedAt' => now()];
+        return ['logo' => 'data:image/jpeg;base64,'.base64_encode(File::get(public_path('assets/logo-ibadeg.jpeg'))), 'generatedAt' => now()];
     }
 
     private function assertPdfDownload(TestResponse $response, string $filename): void
